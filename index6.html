@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AgroSmart - Smart Agriculture Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  input:focus { outline: none; box-shadow: 0 0 0 2px #16a34a; }
+  .btn-hover:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+</style>
+</head>
+<body class="bg-green-50 font-sans">
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="h-screen flex items-center justify-center bg-gradient-to-r from-green-400 to-green-600">
+  <div class="bg-white rounded-xl shadow-xl p-10 w-full max-w-md transform transition-all duration-300 hover:scale-105">
+    <h1 class="text-3xl font-bold text-green-700 text-center mb-6">AgroSmart Login</h1>
+    <input id="username" type="text" placeholder="Username" class="w-full mb-4 p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 transition duration-200" />
+    <input id="password" type="password" placeholder="Password" class="w-full mb-6 p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 transition duration-200" />
+    <button id="loginBtn" class="w-full bg-green-700 text-white p-3 rounded-md font-semibold shadow btn-hover transition duration-300">Login</button>
+    <p id="loginError" class="text-red-600 mt-4 text-center hidden">Invalid credentials!</p>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div id="dashboardPage" class="hidden">
+
+  <!-- Header -->
+  <header class="bg-green-700 text-white p-6 shadow-md flex justify-between items-center">
+    <div>
+      <h1 class="text-3xl font-bold tracking-wide">AgroSmart - Dashboard</h1>
+      <p class="mt-1 text-green-200 max-w-xl">Efficient cultivation and water management for hilly regions</p>
+    </div>
+    <div class="flex items-center space-x-4">
+      <button id="darkModeBtn" class="bg-gray-200 text-gray-800 px-3 py-1 rounded-md hover:bg-gray-300">Dark Mode</button>
+      <button id="logoutBtn" class="bg-red-600 px-4 py-2 rounded-md hover:bg-red-700 shadow transition duration-300">Logout</button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-6 space-y-8">
+
+    <!-- Weather Forecast -->
+    <section class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-semibold text-green-800 mb-4">Weather Forecast (Next 3 Days)</h2>
+      <div id="weatherForecast" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Sensor Data -->
+    <section class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-semibold text-green-800 mb-4">Soil & Environmental Sensors</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-green-100 rounded-lg p-4 flex flex-col items-center">
+          <h3 class="font-semibold text-green-700 mb-2">Soil Moisture</h3>
+          <p id="soilMoisture" class="text-xl font-bold text-green-900">-- %</p>
+        </div>
+        <div class="bg-green-100 rounded-lg p-4 flex flex-col items-center">
+          <h3 class="font-semibold text-green-700 mb-2">Soil Temperature</h3>
+          <p id="soilTemp" class="text-xl font-bold text-green-900">-- °C</p>
+        </div>
+        <div class="bg-green-100 rounded-lg p-4 flex flex-col items-center">
+          <h3 class="font-semibold text-green-700 mb-2">Ambient Humidity</h3>
+          <p id="ambientHumidity" class="text-xl font-bold text-green-900">-- %</p>
+        </div>
+      </div>
+      <canvas id="moistureChart" class="mt-6"></canvas>
+    </section>
+
+    <!-- Crop Database -->
+    <section class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-semibold text-green-800 mb-4">Crop Database & Watering Recommendations</h2>
+      <select id="cropSelector" class="p-3 rounded-md border border-green-300 focus:outline-none focus:ring-2 focus:ring-green-500 w-full max-w-xs mb-4">
+        <option value="">-- Select a Crop --</option>
+        <option value="paddy">Paddy (Rice)</option>
+        <option value="maize">Maize (Corn)</option>
+        <option value="cardamom">Cardamom</option>
+        <option value="ginger">Ginger</option>
+        <option value="potato">Potato</option>
+      </select>
+      <div id="wateringInfo" class="bg-green-50 text-green-900 p-4 rounded-md shadow-inner max-w-xl">Select a crop to see watering details.</div>
+      <div id="moistureComparison" class="hidden mt-4 p-4 rounded-md shadow-inner max-w-xl"></div>
+    </section>
+
+    <!-- Rainwater -->
+    <section class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-semibold text-green-800 mb-4">Rainwater Harvesting & Water Level</h2>
+      <div class="flex items-center space-x-6">
+        <div class="w-full max-w-sm bg-green-100 rounded-lg p-4 shadow-inner">
+          <h3 class="font-semibold text-green-700 mb-2">Reservoir Water Level</h3>
+          <div class="w-full bg-green-300 rounded-full h-6 overflow-hidden">
+            <div id="waterLevelBar" class="bg-green-700 h-6 rounded-full transition-all duration-500" style="width:0%"></div>
+          </div>
+          <p id="waterLevelText" class="mt-2 text-green-900 font-semibold text-center">-- % Full</p>
+        </div>
+        <button id="simulateRainBtn" class="px-6 py-3 bg-green-700 text-white rounded-md shadow hover:bg-green-800 transition duration-300">Simulate Rainwater Harvest</button>
+      </div>
+    </section>
+
+    <!-- Automated Valve -->
+    <section class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-semibold text-green-800 mb-4">Automated Valve Control</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl">
+        <button data-valve="1" class="valve-btn bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition duration-300">Valve 1: OFF</button>
+        <button data-valve="2" class="valve-btn bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition duration-300">Valve 2: OFF</button>
+        <button data-valve="3" class="valve-btn bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition duration-300">Valve 3: OFF</button>
+      </div>
+    </section>
+
+    <!-- Weekly Analytics -->
+    <section class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-semibold text-green-800 mb-4">Weekly Analytics (Mock)</h2>
+      <canvas id="weeklyChart"></canvas>
+    </section>
+
+    <!-- Alerts -->
+    <section class="bg-white rounded-lg shadow-lg p-6 max-w-4xl mx-auto">
+      <h2 class="text-2xl font-semibold text-green-800 mb-4">Alerts & Updates</h2>
+      <div id="alertBox" class="bg-yellow-100 border-l-4 border-yellow-400 text-yellow-700 p-4 rounded-md max-h-48 overflow-y-auto"></div>
+    </section>
+
+  </main>
+
+  <footer class="bg-green-700 text-white text-center py-4 mt-12">
+    <p>© 2025 AgroSmart. Designed for Smart Agriculture Solutions in Hilly Regions.</p>
+  </footer>
+</div>
+
+<script>
+/* LOGIN */
+const loginBtn = document.getElementById('loginBtn');
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+const loginError = document.getElementById('loginError');
+const loginPage = document.getElementById('loginPage');
+const dashboardPage = document.getElementById('dashboardPage');
+loginBtn.onclick = () => {
+  if(usernameInput.value && passwordInput.value){
+    loginPage.style.display = 'none';
+    dashboardPage.classList.remove('hidden');
+    loginError.classList.add('hidden');
+    initDashboard();
+  } else loginError.classList.remove('hidden');
+}
+document.getElementById('logoutBtn').onclick = () => {
+  loginPage.style.display = 'flex';
+  dashboardPage.classList.add('hidden');
+  usernameInput.value=''; passwordInput.value='';
+}
+
+/* DARK MODE */
+const darkModeBtn = document.getElementById('darkModeBtn');
+darkModeBtn.onclick = () => {
+  document.body.classList.toggle('bg-gray-900');
+  document.body.classList.toggle('text-white');
+}
+
+/* MOCK DASHBOARD */
+let soilMoistureVal=0, currentWaterLevel=40;
+const alertBox = document.getElementById('alertBox');
+
+function addAlert(msg){ 
+  const time = new Date().toLocaleTimeString();
+  const div = document.createElement('div'); div.className='mb-1';
+  div.textContent=`[${time}] ${msg}`; alertBox.prepend(div);
+}
+
+const cropWateringData = {
+  paddy:{waterLevel:'High',frequency:'Daily',notes:'Consistent moisture',requiredMoistureMin:70,requiredMoistureMax:90},
+  maize:{waterLevel:'Moderate',frequency:'Every 2-3 days',notes:'Sensitive to drought',requiredMoistureMin:50,requiredMoistureMax:70},
+  cardamom:{waterLevel:'Moderate',frequency:'Every 3 days',notes:'Prefers humid',requiredMoistureMin:60,requiredMoistureMax:80},
+  ginger:{waterLevel:'Low to Moderate',frequency:'Every 3-4 days',notes:'Avoid root rot',requiredMoistureMin:45,requiredMoistureMax:65},
+  potato:{waterLevel:'Moderate',frequency:'Every 2 days',notes:'Needs good drainage',requiredMoistureMin:55,requiredMoistureMax:75}
+};
+
+/* SENSOR + CHART */
+const ctx = document.getElementById('moistureChart').getContext('2d');
+const moistureChart = new Chart(ctx,{type:'line',data:{labels:[],datasets:[{label:'Soil Moisture %',data:[],borderColor:'green',fill:false,tension:0.3}]},options:{scales:{y:{min:0,max:100}}}});
+function updateChart(value){ const now=new Date().toLocaleTimeString(); moistureChart.data.labels.push(now); moistureChart.data.datasets[0].data.push(value);
+if(moistureChart.data.labels.length>10){moistureChart.data.labels.shift();moistureChart.data.datasets[0].data.shift();} moistureChart.update();}
+
+function updateSensorValues(){ 
+  soilMoistureVal=(Math.random()*100).toFixed(1);
+  const soilTemp=(15+Math.random()*15).toFixed(1);
+  const ambientHumidity=(40+Math.random()*50).toFixed(1);
+  document.getElementById('soilMoisture').innerText=soilMoistureVal+' %';
+  document.getElementById('soilTemp').innerText=soilTemp+' °C';
+  document.getElementById('ambientHumidity').innerText=ambientHumidity+' %';
+  updateChart(soilMoistureVal);
+}
+
+/* CROP SELECTION */
+document.getElementById('cropSelector').addEventListener('change',(e)=>{
+  const crop=e.target.value, infoDiv=document.getElementById('wateringInfo'), moistureBox=document.getElementById('moistureComparison');
+  if(!crop){ infoDiv.textContent='Select a crop to see watering details.'; moistureBox.classList.add('hidden'); return; }
+  const data=cropWateringData[crop];
+  infoDiv.innerHTML=`<p><strong>Optimal Water Level:</strong> ${data.waterLevel}</p><p><strong>Frequency:</strong> ${data.frequency}</p><p><strong>Notes:</strong> ${data.notes}</p>`;
+  let message='',boxColor='';
+  if(soilMoistureVal<data.requiredMoistureMin){message=`⚠ Soil too dry (${soilMoistureVal}%)`;boxColor='bg-red-100 text-red-800 border-red-400';addAlert("Soil low for "+crop);}
+  else if(soilMoistureVal>data.requiredMoistureMax){message=`💧 Soil too wet (${soilMoistureVal}%)`;boxColor='bg-blue-100 text-blue-800 border-blue-400';}
+  else{message=`✅ Moisture optimal (${soilMoistureVal}%)`;boxColor='bg-green-100 text-green-800 border-green-400';}
+  moistureBox.className=`mt-4 p-4 rounded-md border ${boxColor}`; moistureBox.textContent=`Required Range: ${data.requiredMoistureMin}% - ${data.requiredMoistureMax}%. ${message}`; moistureBox.classList.remove('hidden');
+});
+
+/* RAINWATER */
+document.getElementById('simulateRainBtn').onclick=()=>{
+  const inc=Math.floor(Math.random()*15)+5;
+  currentWaterLevel=Math.min(100,currentWaterLevel+inc);
+  document.getElementById('waterLevelBar').style.width=currentWaterLevel+'%';
+  document.getElementById('waterLevelText').textContent=currentWaterLevel+'% Full';
+  addAlert('Rainwater harvested: +' + inc + '%');
+}
+
+/* VALVES */
+document.querySelectorAll('.valve-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    if(btn.classList.contains('bg-red-600')){btn.classList.replace('bg-red-600','bg-green-600');btn.innerText=`Valve ${btn.dataset.valve}: ON`;addAlert(`Valve ${btn.dataset.valve} ON`);}
+    else{btn.classList.replace('bg-green-600','bg-red-600');btn.innerText=`Valve ${btn.dataset.valve}: OFF`;addAlert(`Valve ${btn.dataset.valve} OFF`);}
+  }
+});
+
+/* WEATHER */
+async function fetchWeather(){
+  try{
+    const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=27.33&longitude=88.61&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`);
+    const data=await res.json();
+    const div=document.getElementById('weatherForecast'); div.innerHTML='';
+    for(let i=0;i<3;i++){
+      const date=data.daily.time[i],tempMax=data.daily.temperature_2m_max[i],tempMin=data.daily.temperature_2m_min[i],rain=data.daily.precipitation_sum[i];
+      div.innerHTML+=`<div class="p-4 bg-green-100 rounded-lg text-center shadow"><h3 class="font-semibold text-green-700">${date}</h3><p>🌡 ${tempMin}°C - ${tempMax}°C</p><p>🌧 Rain: ${rain} mm</p></div>`;
+    }
+  }catch(e){console.error(e);}
+}
+
+/* WEEKLY ANALYTICS */
+const ctxWeekly = document.getElementById('weeklyChart').getContext('2d');
+const weeklyChart = new Chart(ctxWeekly,{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Water Usage (L)',data:[50,70,65,80,60,75,90],backgroundColor:'green'}]}});
+
+function initDashboard(){
+  updateSensorValues(); fetchWeather();
+  addAlert('Dashboard initialized');
+}
+setInterval(updateSensorValues,10000);
+</script>
+</body>
+</html>
